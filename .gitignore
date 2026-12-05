@@ -1,0 +1,7 @@
+build/
+*.o
+*.exe
+*.cf
+*.ghw
+*.vcd
+__pycache__/
