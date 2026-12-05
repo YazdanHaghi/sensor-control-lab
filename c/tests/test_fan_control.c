@@ -25,6 +25,7 @@ int main(void)
         {"reversed thresholds hold state", FAN_ON, 0, 25, 20, true, FAN_ON},
         {"equal thresholds hold state", FAN_OFF, 30, 25, 25, true, FAN_OFF},
         {"minimum input value", FAN_ON, 0, 1, 254, true, FAN_OFF},
+        {"invalid sample at upper threshold", FAN_OFF, 25, 20, 25, false, FAN_OFF},
         {"maximum input value", FAN_OFF, 255, 1, 254, true, FAN_ON}
     };
     const size_t count = sizeof cases / sizeof cases[0];
