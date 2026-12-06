@@ -1,40 +1,30 @@
 # Sensor control lab
 
-**Status.** The C implementation passes its behavior checks. The VHDL exercise is pending. See the [learning log](LEARNING_LOG.md) for the C results.
+**Status.** The C implementation passed all 13 behavior checks. The VHDL testbench passed all eight scenarios. See the [learning log](LEARNING_LOG.md) for the C exercise.
 
-Build a small controller that switches a fan on when a temperature reaches an upper threshold and switches it off when the temperature reaches a lower threshold. Using two thresholds prevents rapid switching near a single threshold.
+The controller switches a fan ON when a temperature reaches an upper threshold and switches it OFF when the temperature reaches a lower threshold. The gap between the thresholds prevents rapid switching when readings fluctuate.
 
 ## Specification
 
-- Temperatures and thresholds are unsigned 8-bit values, 0-255. They are abstract sample units for this exercise.
-- The default lower threshold is 20; the upper threshold is 25.
+- Temperatures and thresholds are unsigned 8-bit values from 0 to 255. They are abstract sample units.
+- The default lower threshold is 20 and the upper threshold is 25.
 - At or above the upper threshold, the next state is ON.
 - At or below the lower threshold, the next state is OFF.
-- Between the two thresholds, retain the current state.
+- Between the thresholds, the controller retains the current state.
 - An invalid sample retains the current state.
-- The C function retains the current state for an invalid configuration (`low >= high`).
-- VHDL thresholds are generics. An invalid configuration must fail its elaboration/simulation assertion.
-- The VHDL module updates on each rising clock edge. Its active-high synchronous reset sets the state to OFF and takes priority over the sample.
+- In C, an invalid configuration (`low >= high`) retains the current state.
+- In VHDL, thresholds are generics. An assertion requires the lower threshold to be less than the upper threshold.
+- The VHDL controller updates on each rising clock edge. An active-high synchronous reset sets the state to OFF and takes priority over the sample.
 
-## Your first task
+## Practice exercise
 
-Open `c/src/fan_control.c` and implement `fan_next_state` from the rules above.
+Starting OFF, predict the fan state after each valid reading in this sequence: **24, 26, 23, 19**. Use thresholds of 20 and 25. Record your prediction in `LEARNING_LOG.md`, then trace the same sequence through `fan_next_state` in `c/src/fan_control.c`.
 
-Before coding, predict the fan states for temperatures **24, 26, 23, 19**, starting OFF, with all samples valid and thresholds 20/25. Write your predictions in `LEARNING_LOG.md`.
-
-Then run the C tests. For a failure, explain which rule it checks before changing your code. The untouched starter is expected to fail the behavior checks.
-
-## Milestones
-
-1. Predict the four states and explain why two thresholds are useful.
-2. Implement the C function and pass all 12 cases.
-3. Implement the VHDL clocked process in `rtl/fan_controller.vhd`.
-4. Run the VHDL testbench and inspect a waveform. Explain when the output changes relative to the clock edge.
-5. Add one new test yourself and document one debugging lesson.
+For the VHDL version, use the testbench and waveform to explain when the state changes relative to the rising clock edge.
 
 ## C build and test
 
-Requirements: a working C17 compiler, CMake and a compatible build tool.
+A working C17 compiler, CMake, and a compatible build tool are required. Run these commands from the repository root.
 
 ```sh
 cmake -S . -B build
@@ -44,25 +34,29 @@ ctest --test-dir build --output-on-failure
 
 For a Visual Studio multi-configuration build, add `--config Debug` to the build command and `-C Debug` to CTest.
 
+The latest run reported `13/13 behavior checks passed`. The added case checks that an invalid reading of exactly 25 keeps the fan OFF when it starts OFF.
+
 ## VHDL simulation
 
-From this repository root, with GHDL installed:
+Run this block in PowerShell from the repository root. If GHDL is installed outside `PATH`, set `$ghdl` to the full path to `ghdl.exe`.
 
-```sh
-ghdl -a --std=08 rtl/fan_controller.vhd tb/tb_fan_controller.vhd
-ghdl -e --std=08 tb_fan_controller
-ghdl -r --std=08 tb_fan_controller --assert-level=error --wave=fan_controller.ghw
+```powershell
+$ghdl = 'ghdl'
+New-Item -ItemType Directory -Force -Path 'build/vhdl' | Out-Null
+
+& $ghdl -a --std=08 --workdir=build/vhdl rtl/fan_controller.vhd tb/tb_fan_controller.vhd
+if ($LASTEXITCODE -ne 0) { throw 'VHDL analysis failed.' }
+
+& $ghdl -e --std=08 --workdir=build/vhdl tb_fan_controller
+if ($LASTEXITCODE -ne 0) { throw 'Testbench elaboration failed.' }
+
+& $ghdl -r --std=08 --workdir=build/vhdl tb_fan_controller --assert-level=error --wave=build/vhdl/fan_controller.ghw
 ```
 
-The untouched VHDL starter is expected to fail when the testbench first expects the fan to switch ON. A successful simulation is evidence of the specified behavior, not of physical-board operation or timing closure.
+GHDL reported `All VHDL behavior checks passed` and stopped at 76 ns. The waveform is saved in `build/vhdl/fan_controller.ghw`.
 
-## Verification status at preparation
-
-- Specification, C test cases and VHDL testbench prepared.
-- No passing C or VHDL test run is claimed.
-- The installed local GCC failed to launch; GHDL was not available in PATH. Toolchain setup is a separate first-session task.
-- No board validation has been performed.
-- No GitHub publication has been performed. Repository access needs to be restored first.
+- The valid reading reached 25 at 16 ns. The fan turned ON at the next rising edge, at 25 ns.
+- Reset went high at 66 ns. The fan turned OFF at the next rising edge, at 75 ns.
 
 ## References
 
