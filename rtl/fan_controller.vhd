@@ -4,7 +4,7 @@ use ieee.numeric_std.all;
 
 entity fan_controller is
   generic (
-    LOW_THRESHOLD : natural range 0 to 255 := 20;
+    LOW_THRESHOLD  : natural range 0 to 255 := 20;
     HIGH_THRESHOLD : natural range 0 to 255 := 25
   );
   port (
@@ -24,7 +24,19 @@ begin
     severity failure;
 
   fan_on <= state;
-  -- TODO: add a rising-edge clocked process.
-  -- Synchronous reset has priority, then sample_valid, then hysteresis.
-  -- Hold the state in the deadband and when sample_valid is '0'.
+
+  process (clk)
+  begin
+    if rising_edge(clk) then
+      if reset = '1' then
+        state <= '0';
+      elsif sample_valid = '1' then
+        if temperature >= to_unsigned(HIGH_THRESHOLD, temperature'length) then
+          state <= '1';
+        elsif temperature <= to_unsigned(LOW_THRESHOLD, temperature'length) then
+          state <= '0';
+        end if;
+      end if;
+    end if;
+  end process;
 end architecture;
