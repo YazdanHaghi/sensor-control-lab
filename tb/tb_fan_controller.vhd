@@ -39,6 +39,7 @@ begin
     step(20, '1', '0', '0');  -- exact lower boundary
     step(26, '1', '0', '1');
     step(0,  '0', '0', '1');  -- invalid sample holds state
+    step(30, '1','1','0');
     step(0,  '1', '1', '0');
     report "All VHDL behavior checks passed" severity note;
     stop;
