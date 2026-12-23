@@ -20,3 +20,5 @@ endif()
 
 enable_testing()
 add_test(NAME fan_control_behavior COMMAND test_fan_control)
+add_test(NAME fan_control_sequence
+  COMMAND test_fan_control "${CMAKE_CURRENT_SOURCE_DIR}/vectors/fan_sequence.txt")

@@ -1,6 +1,6 @@
 # Sensor control lab
 
-**Status.** The C implementation passed all 13 behavior checks. The VHDL testbench passed all nine scenarios. See the [learning log](LEARNING_LOG.md) for the C exercise and FPGA results.
+**Status.** The C implementation passed 18 behavior checks and a 24-sample sequence. The VHDL testbench passed all nine scenarios. See the [learning log](LEARNING_LOG.md) for the C exercise and FPGA results.
 
 The controller switches a fan ON when a temperature reaches an upper threshold and switches it OFF when the temperature reaches a lower threshold. The gap between the thresholds prevents rapid switching when readings fluctuate.
 
@@ -34,7 +34,13 @@ ctest --test-dir build --output-on-failure
 
 For a Visual Studio multi-configuration build, add `--config Debug` to the build command and `-C Debug` to CTest.
 
-The latest run reported `13/13 behavior checks passed`. The added case checks that an invalid reading of exactly 25 keeps the fan OFF when it starts OFF.
+`fan_control_behavior` checks individual transitions, including readings just inside the deadband and invalid readings at both thresholds. `fan_control_sequence` feeds each actual fan state into the next sample and checks it against the saved expectation.
+
+### Reusable sample vectors
+
+[The sample sequence](vectors/fan_sequence.txt) starts with the fan OFF and uses thresholds of 20 and 25. Each line contains three space-separated decimal values in order: temperature, sample validity (`0` for invalid, `1` for valid), and expected fan state after the sample (`0` for OFF, `1` for ON). The first four rows match the practice exercise.
+
+To replay the sequence in a VHDL testbench, reset the controller to OFF before the first row, release reset, and apply one row per rising edge. The existing VHDL testbench checks reset priority separately.
 
 ## VHDL simulation
 
